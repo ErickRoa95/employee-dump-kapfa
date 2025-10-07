@@ -9,7 +9,7 @@ type Employee struct {
 	Salary 		float32    
 }
 func (e *Employee) ToLog() {
-	log.Printf("Employee[ID=%d, FirstName=%s, LastName=%s, Salary=%.2f]", e.ID, e.FirstName, e.LastName, e.Salary)
+	log.Printf("Employee[FirstName=%s, LastName=%s, Salary=%.2f]", e.FirstName, e.LastName, e.Salary)
 }
 
 
