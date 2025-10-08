@@ -1,15 +1,22 @@
 package main
 
 import (
+	"flag"
 	"log"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 )
 
+var(
+	host = flag.String("bootstrap", "localhost:9092", "Host:port of the kafka cluster running.")
+	topic = flag.String("topic", "", "Name of the KafkaTopic.")
+)
+
 func main() {
+	flag.Parse()
 	log.Println("Hello Producer")
 
-	p, err := kafka.NewProducer(&kafka.ConfigMap{"bootstrap.servers": "localhost:9092"})
+	p, err := kafka.NewProducer(&kafka.ConfigMap{"bootstrap.servers": *host})
 	if err != nil {
 		panic(err)
 	}
@@ -35,9 +42,8 @@ func main() {
 	}()
 
 	// Produce messages to topic (ASYNC)
-	topic := "MyTopic"
 	p.Produce(&kafka.Message{
-		TopicPartition: kafka.TopicPartition{Topic: &topic, Partition: kafka.PartitionAny},
+		TopicPartition: kafka.TopicPartition{Topic: topic, Partition: kafka.PartitionAny},
 		Value: 				[]byte("Hello From Go Producer!"),
 	}, nil)
 

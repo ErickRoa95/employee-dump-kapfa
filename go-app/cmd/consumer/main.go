@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"os"
 	"os/signal"
@@ -9,17 +10,22 @@ import (
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 )
 
-func main(){
+var(
+	host = flag.String("bootstrap", "localhost:9092", "Host:port of the kafka cluster running.")
+	topic = flag.String("topic", "", "Name of the KafkaTopic")
+	group = flag.String("group", "p", "Consumer group id.")
+)
 
-	bootstrap := "localhost:9092"
-	group := "myGroup"
+func main(){
+	flag.Parse()
+
 	timeout := 6000 //session timeout in ms
 	sigchan := make(chan os.Signal, 1)
 	signal.Notify(sigchan, syscall.SIGINT, syscall.SIGTERM)
 
 	c, err := kafka.NewConsumer(&kafka.ConfigMap{
-		"bootstrap.servers": bootstrap,
-		"group.id": group,
+		"bootstrap.servers": *host,
+		"group.id": *group,
 		"session.timeout.ms": timeout,
 		"auto.offset.reset": "latest",
 		"enable.auto.commit": true, //automatically commit offsets.
@@ -30,7 +36,7 @@ func main(){
 
 	log.Printf("Consumer Created: %v\n", c)
 
-	topics := []string{"MyTopic"}
+	topics := []string{*topic}
 	err = c.SubscribeTopics(topics, nil)
 	if err != nil {
 		log.Printf("Failed to subscribe topics: " + err.Error() +"\n")
