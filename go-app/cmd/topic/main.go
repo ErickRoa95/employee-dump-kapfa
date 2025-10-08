@@ -2,13 +2,29 @@ package main
 
 import (
 	"context"
+	"flag"
 	"log"
 	"time"
 
-	"github.com/confluentinc/confluent-kafka-go/kafka"
+	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
+)
+
+// Command line flags
+var (
+	host        = flag.String("bootstrap", "localhost:9092", "Host:port of the kafka cluster running.")
+	topic = flag.String("topic", "", "Name of the KafkaTopic")
+	action 	= flag.String("action", "", "Support create/describe/delete topics actions.")
 )
 
 func main(){
+	flag.Parse() //parse command line flags.
+
+	log.Printf("=== Topic Management High-level CLI tool ===\n\n")
+	log.Printf("== Kafka Host: %s\n", *host)
+	log.Printf("== Topic: %s ", *topic)
+	log.Printf("== Action: %s\n ", *action)
+
+	// Create Admin Client
 	a, err := kafka.NewAdminClient(&kafka.ConfigMap{"bootstrap.servers": "localhost:9092"})
 	if err != nil {
 		panic(err)
@@ -25,23 +41,39 @@ func main(){
 		panic("Parse duration (60s)")
 	} 
 
-	topic := "MyTopic"
-	results, err := a.CreateTopics(
+	switch *action{
+	case "create":
+		results, err := a.CreateTopics(
 		ctx,
 		[]kafka.TopicSpecification{{
-			Topic:             topic,
+			Topic:             *topic,
 			NumPartitions: 3,
 			ReplicationFactor: 1}},
 		//Admin Options
 		kafka.SetAdminOperationTimeout(maxDur))
 
-	if err != nil {
-		panic("Failed to create Topic: " + err.Error())
-	}
+		if err != nil {
+			panic("Failed to create Topic: " + err.Error())
+		}
+		// Print results from CreatTopics calll. 
+		for _, result := range results {
+			log.Printf("Topic Created: %s", result)
+		}
+	case "delete":
+		results, err := a.DeleteTopics(ctx, []string{*topic}, kafka.SetAdminOperationTimeout(maxDur))
+		if err != nil {
+			log.Fatalf("Failed to delete topics: %v\n", err)
+		}
 
-	// Print results from CreatTopics calll. 
-	for _, result := range results {
-		log.Printf("Topic: %s", result)
+		// Print results from CreatTopics calll. 
+		for _, result := range results {
+			log.Printf("Topic: %s", result)
+		}
+	case "describe":
+		// Todo something. 
+	default:
+		log.Fatalf("Invalid action: %s. We only support 'created', 'delete' or 'describe'\n", *action)
 	}
 	
+	log.Println("=== Topic Management CLI tool completed ===")
 }
